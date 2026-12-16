@@ -3,7 +3,7 @@
 ;; Author: Lucius Chen <chenyh572@gmail.com>
 ;; URL: https://github.com/LuciusChen/courier
 ;; Version: 0.2.0
-;; Package-Requires: ((emacs "29.1") (transient "0.0.0"))
+;; Package-Requires: ((emacs "29.1") (transient "0.4.1"))
 
 ;;; Commentary:
 
@@ -3704,11 +3704,16 @@ Move them to the top of the current response buffer."
     (user-error "No response history"))
   (courier--refresh-response-content-only))
 
+(defun courier--response-live-process ()
+  "Return the current response buffer's request process while it is live."
+  (and (processp courier--process)
+       (process-live-p courier--process)
+       courier--process))
+
 (defun courier--response-cleanup ()
   "Clean up process and temp files for the current response buffer."
-  (when (and (processp courier--process)
-             (process-live-p courier--process))
-    (courier-cancel-request courier--process))
+  (when-let* ((process (courier--response-live-process)))
+    (courier-cancel-request process))
   (dolist (path courier--temp-files)
     (courier--delete-temp-path path))
   (dolist (entry courier--history)
@@ -3819,10 +3824,9 @@ Move them to the top of the current response buffer."
 (defun courier-response-cancel ()
   "Cancel the in-flight request associated with the current response buffer."
   (interactive)
-  (unless (and (processp courier--process)
-               (process-live-p courier--process))
-    (user-error "No Courier request is in flight"))
-  (courier-cancel-request courier--process))
+  (courier-cancel-request
+   (or (courier--response-live-process)
+       (user-error "No Courier request is in flight"))))
 
 ;;;###autoload
 (defun courier-response-toggle-pretty ()
@@ -6856,10 +6860,7 @@ Entries are read from the configured env directory only."
   "Return the in-flight Courier process associated with PATH."
   (when-let* ((buffer (courier--response-buffer-for-path path)))
     (with-current-buffer buffer
-      (and (boundp 'courier--process)
-           (processp courier--process)
-           (process-live-p courier--process)
-           courier--process))))
+      (courier--response-live-process))))
 
 (defun courier--display-response-buffer (request &optional preferred-buffer)
   "Create or reuse the response buffer for REQUEST.
@@ -7787,7 +7788,7 @@ This renames the request file and updates its front matter name."
     ("o" "Open body" courier-response-open-body)]
    ["Run"
     ("g" "Retry" courier-response-retry)
-    ("k" "Cancel" courier-response-cancel)]
+    ("k" "Cancel" courier-response-cancel :inapt-if-not courier--response-live-process)]
    ["Timeline"
     ("c" "Clear timeline" courier-response-clear-timeline)]])
 
