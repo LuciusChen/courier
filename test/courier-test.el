@@ -4158,6 +4158,23 @@ skipping."
         (courier-dispatch))
       (should (eq called 'courier-response-menu)))))
 
+(ert-deftest courier-response-menu-cancel-follows-request-lifetime ()
+  "Only a live request enables Cancel, even if its process is still stored."
+  (with-temp-buffer
+    (courier--response-show-sending courier-test--request)
+    (cl-flet ((cancel-disabled-p ()
+                (let ((item (cl-find 'courier-response-cancel
+                                     (transient-suffixes 'courier-response-menu)
+                                     :key (lambda (obj) (oref obj command)))))
+                  (oref item inapt))))
+      (should (cancel-disabled-p))
+      (setq courier--process (make-pipe-process :name "courier-test" :noquery t))
+      (unwind-protect
+          (should-not (cancel-disabled-p))
+        (delete-process courier--process))
+      (should (cancel-disabled-p))
+      (should-error (courier-response-cancel) :type 'user-error))))
+
 (ert-deftest courier-mode-maps-bind-c-c-question ()
   (should (eq (lookup-key courier-request-mode-map (kbd "C-c ?"))
               #'courier-dispatch))

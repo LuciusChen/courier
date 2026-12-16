@@ -24,7 +24,7 @@ buffers.
 
 * Requirements
 
-- Emacs 29.1 or later
+- Emacs 29.1 or later with Transient 0.4.1 or later (included in Emacs 29.1)
 - =curl= on PATH
 
 * Installation
@@ -550,7 +550,8 @@ view plus status, duration, size, and content type; in Timeline it shows the
 history position, such as =Timeline: 2/5=. The buffer body starts directly with
 the active response view. Use =C-c C-j= to jump directly to a response view.
 Use =C-c ?= in request and response buffers to open a transient menu for the
-actions that make sense in the current Courier context.
+actions that make sense in the current Courier context. The response menu
+enables =k= (Cancel) only while a request is running.
 The response summary can therefore describe both remote and local failure
 states, including =Request Error=, =Request Preparation Error=, and
 =Response Processing Error=.
